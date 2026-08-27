@@ -180,3 +180,65 @@ test_that("el respaldo INT tolera la columna como texto", {
   expect_warning(reg <- derivar_registro_contactos(bd), "INT")
   expect_equal(reg$contactos, 4)   # 3 + 1 (lo no numérico cuenta como 1)
 })
+
+# ---- pivotar_intentos con extras (312: mza_N, gps_N, razon_N) ----
+
+snapshot_con_extras <- function() {
+  bd <- tibble::tibble(
+    SbjNum  = 1:3,
+    SECCION = c(7L, 7L, 8L),
+    INT_1   = c("Abrieron la puerta y aceptaron la entrevista",
+                "No hay acceso a la vivienda / No es una vivienda",
+                "No abrieron la puerta"),
+    INT_2   = c(NA, "Abrieron la puerta y rechazaron la entrevista", NA),
+    mza_1   = c("3", "5", "1"),
+    mza_2   = c(NA, "5", NA),
+    razon_1 = c(NA, "Iglesia", NA),
+    razon_2 = c(NA, NA, NA),
+    gps_1   = c("19.83,-99.20", "19.84,-99.21", "19.85,-99.22"),
+    gps_2   = c(NA, "19.84,-99.21", NA)
+  )
+  for (k in 3:15) {
+    for (p in c("INT_", "mza_", "razon_", "gps_")) bd[[paste0(p, k)]] <- NA_character_
+  }
+  bd
+}
+
+test_that("pivotar_intentos sin extras devuelve exactamente lo de siempre", {
+  # contrato de no-regresión: el 309 llama sin extras y no debe notar el cambio
+  largo <- pivotar_intentos(snapshot_detalle())
+  expect_equal(names(largo), c("SbjNum", "SECCION", "intento", "resultado"))
+  expect_equal(nrow(largo), 9)
+})
+
+test_that("pivotar_intentos con extras alinea cada extra a SU intento", {
+  largo <- pivotar_intentos(
+    snapshot_con_extras(),
+    extras = c(manzana_num = "mza", razon = "razon", gps = "gps"))
+  expect_true(all(c("manzana_num", "razon", "gps") %in% names(largo)))
+  expect_equal(nrow(largo), 4)  # 1 + 2 + 1 intentos
+
+  f2 <- largo[largo$SbjNum == 2, ]
+  expect_equal(f2$intento, 1:2)
+  expect_equal(f2$manzana_num, c("5", "5"))
+  # la razón viaja SOLO en el intento que la tiene: el intento 2 de ese
+  # renglón fue un rechazo, no un "sin registro", así que no lleva razón
+  expect_equal(f2$razon, c("Iglesia", NA_character_))
+  expect_equal(f2$gps, c("19.84,-99.21", "19.84,-99.21"))
+})
+
+test_that("pivotar_intentos ignora los extras que la ola no trae, sin fallar", {
+  bd <- snapshot_con_extras()
+  bd <- bd[, !grepl("^razon_", names(bd))]
+  expect_warning(
+    largo <- pivotar_intentos(bd, extras = c(manzana_num = "mza", razon = "razon")),
+    "razon"
+  )
+  expect_true("manzana_num" %in% names(largo))
+  expect_false("razon" %in% names(largo))
+})
+
+test_that("pivotar_intentos exige que los extras vengan nombrados", {
+  expect_error(pivotar_intentos(snapshot_con_extras(), extras = "mza"),
+               "nombrado")
+})

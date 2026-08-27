@@ -58,6 +58,13 @@
 #'   nombrado `c("1" = "Efectiva", "2" = "No abrió", ...)`. Los códigos
 #'   fuera del catálogo se conservan crudos y se avisa (no se pierde
 #'   información).
+#' @param extras Vector **nombrado** de prefijos de familias paralelas a
+#'   cargar junto al resultado: `c(manzana_num = "mza", razon = "razon",
+#'   gps = "gps")`. El nombre es la columna de salida; el valor, el
+#'   prefijo en el snapshot (se le pega el número del intento igual que a
+#'   `INT_N`). Las familias que la ola no traiga se omiten con aviso, no
+#'   con error: cada ola tiene las suyas y el 309 no tenía `razon_N`.
+#'   `NULL` (default) devuelve exactamente el resultado histórico.
 #'
 #' @return `tibble` con una fila por intento registrado: las columnas
 #'   `id` y `seccion`, `intento` (1..`max_intentos`) y `resultado`.
@@ -66,7 +73,7 @@
 #' @export
 pivotar_intentos <- function(bd, id = "SbjNum", seccion = "SECCION",
                              prefijo = NULL, max_intentos = 15,
-                             codigos = NULL) {
+                             codigos = NULL, extras = NULL) {
   for (col in c(id, seccion)) {
     if (!col %in% names(bd)) {
       stop("No existe la columna `", col, "` en el snapshot.", call. = FALSE)
@@ -100,6 +107,46 @@ pivotar_intentos <- function(bd, id = "SbjNum", seccion = "SECCION",
     ) |>
     dplyr::filter(!is.na(resultado), resultado != "") |>
     dplyr::arrange(.data[[id]], intento)
+
+  # ---- familias paralelas indexadas por el MISMO intento ----
+  # Se pivotea cada una por separado y se une por (id, intento) en vez de
+  # pivotear todo junto: `pivot_longer` con names_pattern exige que todas
+  # las familias tengan el mismo juego de sufijos, y en el snapshot no lo
+  # tienen (un renglón puede traer mza_1..mza_9 y razon_1 nada más).
+  if (length(extras) > 0) {
+    if (is.null(names(extras)) || any(!nzchar(names(extras)))) {
+      stop("`extras` tiene que venir nombrado: c(salida = \"prefijo\").",
+           call. = FALSE)
+    }
+    for (salida in names(extras)) {
+      # las familias del snapshot van "prefijo_N" (mza_1, razon_1, gps_1),
+      # a diferencia de INT_ (que ya incluye el guión bajo en el prefijo
+      # detectado); se arma aquí el prefijo completo para reusar el mismo
+      # offset al extraer el número de intento más abajo
+      pre <- paste0(extras[[salida]], "_")
+      cols_e <- paste0(pre, seq_len(max_intentos))
+      cols_e <- cols_e[cols_e %in% names(bd)]
+      if (length(cols_e) == 0) {
+        warning("La familia `", pre, "1..", max_intentos, "` no existe en ",
+                "este snapshot: la columna `", salida, "` se omite.",
+                call. = FALSE)
+        next
+      }
+      ancho <- bd |>
+        dplyr::select(dplyr::all_of(c(id, cols_e))) |>
+        dplyr::mutate(dplyr::across(dplyr::all_of(cols_e), as.character)) |>
+        tidyr::pivot_longer(dplyr::all_of(cols_e),
+                           names_to = "intento", values_to = salida) |>
+        dplyr::mutate(
+          # substring y no sub(): el prefijo no se interpreta como regex
+          intento = as.integer(substring(intento, nchar(pre) + 1L)),
+          !!salida := dplyr::if_else(
+            trimws(dplyr::coalesce(.data[[salida]], "")) == "",
+            NA_character_, trimws(.data[[salida]]))
+        )
+      largo <- dplyr::left_join(largo, ancho, by = c(id, "intento"))
+    }
+  }
 
   if (nrow(largo) == 0) {
     warning(

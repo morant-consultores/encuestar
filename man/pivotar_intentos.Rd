@@ -10,7 +10,8 @@ pivotar_intentos(
   seccion = "SECCION",
   prefijo = NULL,
   max_intentos = 15,
-  codigos = NULL
+  codigos = NULL,
+  extras = NULL
 )
 }
 \arguments{
@@ -30,6 +31,13 @@ acuerdo con campo).}
 nombrado \code{c("1" = "Efectiva", "2" = "No abrió", ...)}. Los códigos
 fuera del catálogo se conservan crudos y se avisa (no se pierde
 información).}
+
+\item{extras}{Vector \strong{nombrado} de prefijos de familias paralelas a
+cargar junto al resultado: \code{c(manzana_num = "mza", razon = "razon", gps = "gps")}. El nombre es la columna de salida; el valor, el
+prefijo en el snapshot (se le pega el número del intento igual que a
+\code{INT_N}). Las familias que la ola no traiga se omiten con aviso, no
+con error: cada ola tiene las suyas y el 309 no tenía \code{razon_N}.
+\code{NULL} (default) devuelve exactamente el resultado histórico.}
 }
 \value{
 \code{tibble} con una fila por intento registrado: las columnas
