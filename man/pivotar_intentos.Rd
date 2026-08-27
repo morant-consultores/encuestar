@@ -38,13 +38,30 @@ prefijo COMPLETO en el snapshot, separador incluido (igual que
 \code{prefijo}/\code{INT_}: hay olas sin guión bajo y la función no puede
 asumir uno). Al valor se le pega el número del intento, igual que a
 \code{INT_N}. Las familias que la ola no traiga se omiten con aviso, no
-con error: cada ola tiene las suyas y el 309 no tenía \code{razon_N}.
+con error: cada ola tiene las suyas y el 309 no tenía \code{razon_N}. Un
+extra queda anclado a los intentos que sí sobreviven al pivote base
+(los que tienen \code{resultado}): si un intento trae valor en la
+familia pero \code{INT_N} no existe o viene vacío para ese número, ese
+valor se descarta sin aviso — es consecuencia de indexar por
+intento, no un error de captura.
+
 Estas familias se esperan tal como las entrega el ETL del
-Opinómetro en las tablas \verb{snapshot_id_*}; un snapshot armado por
-\code{clase_preprocesamiento} hoy solo re-adjunta \verb{INT_*}, así que un
-estudio que necesite \code{mza_N}/\code{gps_N}/\code{razon_N} tiene que extender
-esa clase primero. \code{NULL} (default) devuelve exactamente el
-resultado histórico.}
+Opinómetro en las tablas \verb{snapshot_id_*}, pero un snapshot armado
+por \code{clase_preprocesamiento} hoy las trata de tres formas
+distintas: \verb{INT_*} se re-adjunta completa (lista para esta
+función); \code{gps_N} se colapsa en una sola columna \code{gps} (última
+lectura válida por Id), así que la familia no está disponible Y el
+nombre \code{gps} ya está ocupado por otra cosa; \code{mza_}/\code{razon_} no se
+mencionan en esa clase (ni se descartan ni se re-adjuntan: si el
+crudo que recibe ya las trae, sobreviven tal cual; si no, no
+están). Un estudio que necesite estas familias por intento tiene
+que revisar o extender esa clase primero.
+
+Si \code{id} se repite en el snapshot, un \code{extras} no vacío falla
+explícitamente: el join por intento fabricaría combinaciones de
+\code{resultado} y extras que nunca coexistieron en el renglón original.
+El camino sin \code{extras} no une nada y no tiene esta restricción.
+\code{NULL} (default) devuelve exactamente el resultado histórico.}
 }
 \value{
 \code{tibble} con una fila por intento registrado: las columnas

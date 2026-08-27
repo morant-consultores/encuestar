@@ -192,11 +192,11 @@ snapshot_con_extras <- function() {
                 "No abrieron la puerta"),
     INT_2   = c(NA, "Abrieron la puerta y rechazaron la entrevista", NA),
     mza_1   = c("3", "5", "1"),
-    mza_2   = c(NA, "5", NA),
+    mza_2   = c(NA, "6", NA),
     razon_1 = c(NA, "Iglesia", NA),
     razon_2 = c(NA, NA, NA),
     gps_1   = c("19.83,-99.20", "19.84,-99.21", "19.85,-99.22"),
-    gps_2   = c(NA, "19.84,-99.21", NA)
+    gps_2   = c(NA, "19.99,-99.30", NA)
   )
   for (k in 3:15) {
     for (p in c("INT_", "mza_", "razon_", "gps_")) bd[[paste0(p, k)]] <- NA_character_
@@ -220,11 +220,15 @@ test_that("pivotar_intentos con extras alinea cada extra a SU intento", {
 
   f2 <- largo[largo$SbjNum == 2, ]
   expect_equal(f2$intento, 1:2)
-  expect_equal(f2$manzana_num, c("5", "5"))
+  # mza_1 != mza_2 y gps_1 != gps_2 a propósito: si la implementación
+  # difundiera el valor del intento 1 a todos los intentos (en vez de
+  # alinear cada extra al SUYO), esta aserción lo detectaría; con
+  # ambos intentos iguales no lo habría hecho
+  expect_equal(f2$manzana_num, c("5", "6"))
   # la razón viaja SOLO en el intento que la tiene: el intento 2 de ese
   # renglón fue un rechazo, no un "sin registro", así que no lleva razón
   expect_equal(f2$razon, c("Iglesia", NA_character_))
-  expect_equal(f2$gps, c("19.84,-99.21", "19.84,-99.21"))
+  expect_equal(f2$gps, c("19.84,-99.21", "19.99,-99.30"))
 })
 
 test_that("pivotar_intentos ignora los extras que la ola no trae, sin fallar", {
@@ -241,4 +245,24 @@ test_that("pivotar_intentos ignora los extras que la ola no trae, sin fallar", {
 test_that("pivotar_intentos exige que los extras vengan nombrados", {
   expect_error(pivotar_intentos(snapshot_con_extras(), extras = "mza_"),
                "nombrado")
+})
+
+test_that("pivotar_intentos con extras exige que `id` sea único (el join fabricaría combinaciones)", {
+  # 2 renglones de origen DISTINTO comparten SbjNum: el join por (id, intento)
+  # los trataría como si fueran el mismo renglón y cruzaría sus valores
+  bd <- snapshot_con_extras()
+  bd$SbjNum[2] <- 1L
+  expect_error(
+    pivotar_intentos(bd, extras = c(manzana_num = "mza_")),
+    "repetido"
+  )
+})
+
+test_that("pivotar_intentos SIN extras tolera `id` repetido (no hay join que fabrique nada)", {
+  # mismo snapshot duplicado que arriba: sin extras no hay left_join, así
+  # que el contrato de no-regresión exige que esto NO truene
+  bd <- snapshot_con_extras()
+  bd$SbjNum[2] <- 1L
+  largo <- pivotar_intentos(bd)
+  expect_equal(nrow(largo), 4)  # 1 (renglón 1) + 2 (renglón 2) + 1 (renglón 3)
 })

@@ -65,13 +65,30 @@
 #'   `prefijo`/`INT_`: hay olas sin guión bajo y la función no puede
 #'   asumir uno). Al valor se le pega el número del intento, igual que a
 #'   `INT_N`. Las familias que la ola no traiga se omiten con aviso, no
-#'   con error: cada ola tiene las suyas y el 309 no tenía `razon_N`.
+#'   con error: cada ola tiene las suyas y el 309 no tenía `razon_N`. Un
+#'   extra queda anclado a los intentos que sí sobreviven al pivote base
+#'   (los que tienen `resultado`): si un intento trae valor en la
+#'   familia pero `INT_N` no existe o viene vacío para ese número, ese
+#'   valor se descarta sin aviso — es consecuencia de indexar por
+#'   intento, no un error de captura.
+#'
 #'   Estas familias se esperan tal como las entrega el ETL del
-#'   Opinómetro en las tablas `snapshot_id_*`; un snapshot armado por
-#'   `clase_preprocesamiento` hoy solo re-adjunta `INT_*`, así que un
-#'   estudio que necesite `mza_N`/`gps_N`/`razon_N` tiene que extender
-#'   esa clase primero. `NULL` (default) devuelve exactamente el
-#'   resultado histórico.
+#'   Opinómetro en las tablas `snapshot_id_*`, pero un snapshot armado
+#'   por `clase_preprocesamiento` hoy las trata de tres formas
+#'   distintas: `INT_*` se re-adjunta completa (lista para esta
+#'   función); `gps_N` se colapsa en una sola columna `gps` (última
+#'   lectura válida por Id), así que la familia no está disponible Y el
+#'   nombre `gps` ya está ocupado por otra cosa; `mza_`/`razon_` no se
+#'   mencionan en esa clase (ni se descartan ni se re-adjuntan: si el
+#'   crudo que recibe ya las trae, sobreviven tal cual; si no, no
+#'   están). Un estudio que necesite estas familias por intento tiene
+#'   que revisar o extender esa clase primero.
+#'
+#'   Si `id` se repite en el snapshot, un `extras` no vacío falla
+#'   explícitamente: el join por intento fabricaría combinaciones de
+#'   `resultado` y extras que nunca coexistieron en el renglón original.
+#'   El camino sin `extras` no une nada y no tiene esta restricción.
+#'   `NULL` (default) devuelve exactamente el resultado histórico.
 #'
 #' @return `tibble` con una fila por intento registrado: las columnas
 #'   `id` y `seccion`, `intento` (1..`max_intentos`) y `resultado`.
@@ -125,6 +142,31 @@ pivotar_intentos <- function(bd, id = "SbjNum", seccion = "SECCION",
       stop("`extras` tiene que venir nombrado: c(salida = \"prefijo\").",
            call. = FALSE)
     }
+
+    # guarda de unicidad: el camino SIN extras no llega aquí (no hace
+    # join, no tiene este riesgo, y el contrato de no-regresión exige
+    # que tolere `id` repetido igual que siempre). El esquema tampoco lo
+    # garantiza (el índice de SbjNum en snapshot_id_312 es NO único y no
+    # hay primary key), así que aunque hoy no se repita en producción,
+    # un `id` repetido con `extras` uniría cada familia por separado y
+    # el `left_join` multiplicaría filas en cascada (2 duplicados => 2x
+    # por familia unida), fabricando combinaciones de `resultado` y
+    # extras que nunca coexistieron en el renglón original.
+    dup <- bd[[id]][duplicated(bd[[id]])]
+    if (length(dup) > 0) {
+      dup <- unique(dup)
+      stop(
+        "`", id, "` tiene ", length(dup), " valor(es) repetido(s) en el ",
+        "snapshot (", paste(utils::head(dup, 5), collapse = ", "),
+        if (length(dup) > 5) ", ..." else "", "): con `extras` cada ",
+        "familia se une por (`", id, "`, intento), y un `", id, "` ",
+        "repetido multiplicaría las filas y podría emparejar `resultado` ",
+        "con valores de otro renglón que nunca coexistieron en el ",
+        "original.",
+        call. = FALSE
+      )
+    }
+
     for (salida in names(extras)) {
       # el valor de `extras` trae su separador incluido (igual que
       # `prefijo`/`INT_`): no se le pega un "_" aquí porque hay olas que
