@@ -214,7 +214,7 @@ test_that("pivotar_intentos sin extras devuelve exactamente lo de siempre", {
 test_that("pivotar_intentos con extras alinea cada extra a SU intento", {
   largo <- pivotar_intentos(
     snapshot_con_extras(),
-    extras = c(manzana_num = "mza", razon = "razon", gps = "gps"))
+    extras = c(manzana_num = "mza_", razon = "razon_", gps = "gps_"))
   expect_true(all(c("manzana_num", "razon", "gps") %in% names(largo)))
   expect_equal(nrow(largo), 4)  # 1 + 2 + 1 intentos
 
@@ -231,7 +231,7 @@ test_that("pivotar_intentos ignora los extras que la ola no trae, sin fallar", {
   bd <- snapshot_con_extras()
   bd <- bd[, !grepl("^razon_", names(bd))]
   expect_warning(
-    largo <- pivotar_intentos(bd, extras = c(manzana_num = "mza", razon = "razon")),
+    largo <- pivotar_intentos(bd, extras = c(manzana_num = "mza_", razon = "razon_")),
     "razon"
   )
   expect_true("manzana_num" %in% names(largo))
@@ -239,6 +239,6 @@ test_that("pivotar_intentos ignora los extras que la ola no trae, sin fallar", {
 })
 
 test_that("pivotar_intentos exige que los extras vengan nombrados", {
-  expect_error(pivotar_intentos(snapshot_con_extras(), extras = "mza"),
+  expect_error(pivotar_intentos(snapshot_con_extras(), extras = "mza_"),
                "nombrado")
 })

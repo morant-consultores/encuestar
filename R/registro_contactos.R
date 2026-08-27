@@ -59,12 +59,19 @@
 #'   fuera del catálogo se conservan crudos y se avisa (no se pierde
 #'   información).
 #' @param extras Vector **nombrado** de prefijos de familias paralelas a
-#'   cargar junto al resultado: `c(manzana_num = "mza", razon = "razon",
-#'   gps = "gps")`. El nombre es la columna de salida; el valor, el
-#'   prefijo en el snapshot (se le pega el número del intento igual que a
-#'   `INT_N`). Las familias que la ola no traiga se omiten con aviso, no
+#'   cargar junto al resultado: `c(manzana_num = "mza_", razon = "razon_",
+#'   gps = "gps_")`. El nombre es la columna de salida; el valor, el
+#'   prefijo COMPLETO en el snapshot, separador incluido (igual que
+#'   `prefijo`/`INT_`: hay olas sin guión bajo y la función no puede
+#'   asumir uno). Al valor se le pega el número del intento, igual que a
+#'   `INT_N`. Las familias que la ola no traiga se omiten con aviso, no
 #'   con error: cada ola tiene las suyas y el 309 no tenía `razon_N`.
-#'   `NULL` (default) devuelve exactamente el resultado histórico.
+#'   Estas familias se esperan tal como las entrega el ETL del
+#'   Opinómetro en las tablas `snapshot_id_*`; un snapshot armado por
+#'   `clase_preprocesamiento` hoy solo re-adjunta `INT_*`, así que un
+#'   estudio que necesite `mza_N`/`gps_N`/`razon_N` tiene que extender
+#'   esa clase primero. `NULL` (default) devuelve exactamente el
+#'   resultado histórico.
 #'
 #' @return `tibble` con una fila por intento registrado: las columnas
 #'   `id` y `seccion`, `intento` (1..`max_intentos`) y `resultado`.
@@ -119,11 +126,10 @@ pivotar_intentos <- function(bd, id = "SbjNum", seccion = "SECCION",
            call. = FALSE)
     }
     for (salida in names(extras)) {
-      # las familias del snapshot van "prefijo_N" (mza_1, razon_1, gps_1),
-      # a diferencia de INT_ (que ya incluye el guión bajo en el prefijo
-      # detectado); se arma aquí el prefijo completo para reusar el mismo
-      # offset al extraer el número de intento más abajo
-      pre <- paste0(extras[[salida]], "_")
+      # el valor de `extras` trae su separador incluido (igual que
+      # `prefijo`/`INT_`): no se le pega un "_" aquí porque hay olas que
+      # NO usan guión bajo y la función no puede adivinar cuál aplica
+      pre <- extras[[salida]]
       cols_e <- paste0(pre, seq_len(max_intentos))
       cols_e <- cols_e[cols_e %in% names(bd)]
       if (length(cols_e) == 0) {

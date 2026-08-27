@@ -33,11 +33,18 @@ fuera del catálogo se conservan crudos y se avisa (no se pierde
 información).}
 
 \item{extras}{Vector \strong{nombrado} de prefijos de familias paralelas a
-cargar junto al resultado: \code{c(manzana_num = "mza", razon = "razon", gps = "gps")}. El nombre es la columna de salida; el valor, el
-prefijo en el snapshot (se le pega el número del intento igual que a
-\code{INT_N}). Las familias que la ola no traiga se omiten con aviso, no
+cargar junto al resultado: \code{c(manzana_num = "mza_", razon = "razon_", gps = "gps_")}. El nombre es la columna de salida; el valor, el
+prefijo COMPLETO en el snapshot, separador incluido (igual que
+\code{prefijo}/\code{INT_}: hay olas sin guión bajo y la función no puede
+asumir uno). Al valor se le pega el número del intento, igual que a
+\code{INT_N}. Las familias que la ola no traiga se omiten con aviso, no
 con error: cada ola tiene las suyas y el 309 no tenía \code{razon_N}.
-\code{NULL} (default) devuelve exactamente el resultado histórico.}
+Estas familias se esperan tal como las entrega el ETL del
+Opinómetro en las tablas \verb{snapshot_id_*}; un snapshot armado por
+\code{clase_preprocesamiento} hoy solo re-adjunta \verb{INT_*}, así que un
+estudio que necesite \code{mza_N}/\code{gps_N}/\code{razon_N} tiene que extender
+esa clase primero. \code{NULL} (default) devuelve exactamente el
+resultado histórico.}
 }
 \value{
 \code{tibble} con una fila por intento registrado: las columnas
