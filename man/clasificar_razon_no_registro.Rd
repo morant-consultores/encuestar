@@ -10,8 +10,16 @@ clasificar_razon_no_registro(x)
 \item{x}{Vector de razones tal como vienen del snapshot.}
 }
 \value{
-\code{character} de la misma longitud con la clase, o \code{NA} para
-vacíos y para razones fuera del catálogo (estas últimas con aviso).
+\code{character} de la misma longitud con la clase
+(\code{"no_vivienda"}, \code{"sin_acceso"}, \code{"recorrida_sin_entrevistas"} u
+\code{"otro_revisar"}), o \code{NA} para vacíos y para razones fuera del
+catálogo (estas últimas con aviso). \code{"Otro"} clasifica como
+\code{otro_revisar} SIN aviso —es una opción legítima del cuestionario,
+no un valor desconocido— y a propósito no se reparte entre las
+otras tres clases: su significado depende del texto libre que campo
+escribió en \code{otherText_razon_N} (mismo número de intento), y decidir
+qué hacer con la manzana requiere leerlo; plegarla a \code{no_vivienda} o
+\code{sin_acceso} sin leerlo le daría a campo una instrucción equivocada.
 }
 \description{
 Clasificar la razón de no registro en su clase operativa

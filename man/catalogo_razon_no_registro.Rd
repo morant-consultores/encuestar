@@ -8,9 +8,12 @@ catalogo_razon_no_registro()
 }
 \value{
 \code{tibble} con \code{razon} (el texto del cuestionario) y \code{clase}
-(\code{"no_vivienda"}, \code{"sin_acceso"} o \code{"recorrida_sin_entrevistas"}).
+(\code{"no_vivienda"}, \code{"sin_acceso"}, \code{"recorrida_sin_entrevistas"} u
+\code{"otro_revisar"}).
 }
 \description{
-Las 19 opciones de \code{razon_1..razon_15} del cuestionario 312 con la
-clase operativa a la que pertenece cada una.
+Las 20 opciones de \code{razon_1..razon_15} del cuestionario 312: 19
+cerradas más "Otro" (texto libre, ver \code{otro_revisar} en
+\code{\link[=clasificar_razon_no_registro]{clasificar_razon_no_registro()}}), con la clase operativa a la que
+pertenece cada una.
 }

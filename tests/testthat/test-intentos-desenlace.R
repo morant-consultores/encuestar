@@ -5,20 +5,23 @@
 # vivienda"). Sin normalizar, el conteo de acceso sale partido en dos.
 #
 # `razon_N` ("¿Cuál es la razón por la que no hubo registro?") solo se contesta
-# cuando el desenlace es `sin_registro`, y sus 19 opciones significan TRES cosas
-# operativas distintas: la puerta no era vivienda (se descuenta del
+# cuando el desenlace es `sin_registro`. Sus 19 opciones cerradas significan
+# TRES cosas operativas distintas: la puerta no era vivienda (se descuenta del
 # presupuesto), la manzana no se pudo trabajar (se recorre reserva), o la
-# manzana SÍ se recorrió y no dio entrevistas (queda cerrada).
+# manzana SÍ se recorrió y no dio entrevistas (queda cerrada). Hay una 20ª
+# opción, "Otro" (texto libre en `otherText_razon_N`), que a propósito NO se
+# reparte entre esas tres: es su propia cuarta clase, `otro_revisar`.
 
-test_that("el catálogo trae las 19 razones del cuestionario en 3 clases", {
+test_that("el catálogo trae las 20 razones del cuestionario en 4 clases", {
   cat_raz <- catalogo_razon_no_registro()
   expect_s3_class(cat_raz, "tbl_df")
-  expect_equal(nrow(cat_raz), 19)
+  expect_equal(nrow(cat_raz), 20)
   expect_equal(sort(names(cat_raz)), c("clase", "razon"))
   expect_equal(
-    as.integer(table(cat_raz$clase)[c("no_vivienda", "recorrida_sin_entrevistas",
+    as.integer(table(cat_raz$clase)[c("no_vivienda", "otro_revisar",
+                                      "recorrida_sin_entrevistas",
                                       "sin_acceso")]),
-    c(14L, 1L, 4L)
+    c(14L, 1L, 1L, 4L)
   )
 })
 
@@ -51,6 +54,17 @@ test_that("clasificar_razon_no_registro devuelve NA y avisa lo que no reconoce",
   # vacío y NA no son desconocidos: son "no contestó la razón"
   expect_silent(res2 <- clasificar_razon_no_registro(c(NA, "", "   ")))
   expect_true(all(is.na(res2)))
+})
+
+test_that("clasificar_razon_no_registro reconoce \"Otro\" como su propia clase, sin aviso", {
+  # "Otro" es una opción LEGÍTIMA del cuestionario (razon_1 trae
+  # showOtherItem: TRUE, otherText: "Otro"), no un valor desconocido: avisar
+  # igual que con un desconocido apagaría la señal de alerta real (una razón
+  # que sí está fuera del catálogo). El contraste es el punto del test.
+  expect_silent(res <- clasificar_razon_no_registro("Otro"))
+  expect_equal(res, "otro_revisar")
+  expect_warning(res2 <- clasificar_razon_no_registro("Marciano"), "Marciano")
+  expect_true(is.na(res2))
 })
 
 test_that("normalizar_resultado_intento colapsa las DOS redacciones de sin_registro", {

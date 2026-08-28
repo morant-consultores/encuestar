@@ -3,9 +3,12 @@
 # El acuerdo con campo (ver R/registro_contactos.R) guarda cada toque de
 # puerta en INT_1..INT_15. Desde el 312 (Huehuetoca, ago-2026) el
 # cuestionario agrega `razon_1..razon_15`: cuando el desenlace es "no
-# hubo registro", campo dice POR QUÉ, en 19 opciones.
+# hubo registro", campo dice POR QUÉ, en 19 opciones cerradas más una
+# 20ª de texto libre ("Otro": `razon_1` trae `showOtherItem: TRUE` con
+# `otherText: "Otro"`, y el texto que campo escribe aterriza en
+# `otherText_razon_1..15`, verificado contra el cuestionario real).
 #
-# Esas 19 opciones significan tres cosas operativas distintas, y
+# Las 19 opciones cerradas significan tres cosas operativas distintas, y
 # confundirlas es exactamente el problema que el 309 no pudo resolver
 # —tenía una sola opción ambigua usada con dos significados, así que una
 # manzana trabajada y una nunca visitada se leían idénticas—:
@@ -22,6 +25,19 @@
 #   recorrida_sin_entrevistas  : la manzana SÍ se recorrió y no dio
 #                                entrevistas. Queda CERRADA: mandar a
 #                                campo de vuelta es trabajo perdido.
+#
+# "Otro" es una CUARTA clase, otro_revisar, y a propósito NO se pliega a
+# ninguna de las tres: su significado lo define el texto libre y la
+# decisión sobre la manzana es humana, no automática. Los dos casos que
+# campo ya registró lo muestran: "lesión de encuestador" no dice nada de
+# la manzana (es una interrupción operativa; la manzana sigue pendiente),
+# y "pared de la mz, la entrada es por la otra calle" es navegación (hay
+# que volver por el otro lado). Plegar cualquiera de los dos a
+# no_vivienda o a sin_acceso le daría a campo una instrucción equivocada.
+# Sin esta clase, "Otro" caía en NA junto con lo realmente desconocido, y
+# esos toques quedaban invisibles: no descontaban presupuesto, no
+# disparaban sustitución y no cerraban la manzana —el mismo modo de
+# falla que las otras tres clases existen para eliminar.
 
 .RAZON_NO_REGISTRO <- list(
   no_vivienda = c(
@@ -48,6 +64,9 @@
   ),
   recorrida_sin_entrevistas = c(
     "Se hizo el recorrido, pero no se obtuvieron entrevistas"
+  ),
+  otro_revisar = c(
+    "Otro"
   )
 )
 
@@ -89,11 +108,14 @@
 
 #' Catálogo de razones de no registro
 #'
-#' Las 19 opciones de `razon_1..razon_15` del cuestionario 312 con la
-#' clase operativa a la que pertenece cada una.
+#' Las 20 opciones de `razon_1..razon_15` del cuestionario 312: 19
+#' cerradas más "Otro" (texto libre, ver `otro_revisar` en
+#' [clasificar_razon_no_registro()]), con la clase operativa a la que
+#' pertenece cada una.
 #'
 #' @return `tibble` con `razon` (el texto del cuestionario) y `clase`
-#'   (`"no_vivienda"`, `"sin_acceso"` o `"recorrida_sin_entrevistas"`).
+#'   (`"no_vivienda"`, `"sin_acceso"`, `"recorrida_sin_entrevistas"` u
+#'   `"otro_revisar"`).
 #' @export
 catalogo_razon_no_registro <- function() {
   tibble::tibble(
@@ -106,8 +128,16 @@ catalogo_razon_no_registro <- function() {
 #' Clasificar la razón de no registro en su clase operativa
 #'
 #' @param x Vector de razones tal como vienen del snapshot.
-#' @return `character` de la misma longitud con la clase, o `NA` para
-#'   vacíos y para razones fuera del catálogo (estas últimas con aviso).
+#' @return `character` de la misma longitud con la clase
+#'   (`"no_vivienda"`, `"sin_acceso"`, `"recorrida_sin_entrevistas"` u
+#'   `"otro_revisar"`), o `NA` para vacíos y para razones fuera del
+#'   catálogo (estas últimas con aviso). `"Otro"` clasifica como
+#'   `otro_revisar` SIN aviso —es una opción legítima del cuestionario,
+#'   no un valor desconocido— y a propósito no se reparte entre las
+#'   otras tres clases: su significado depende del texto libre que campo
+#'   escribió en `otherText_razon_N` (mismo número de intento), y decidir
+#'   qué hacer con la manzana requiere leerlo; plegarla a `no_vivienda` o
+#'   `sin_acceso` sin leerlo le daría a campo una instrucción equivocada.
 #' @export
 clasificar_razon_no_registro <- function(x) {
   .mapear_canonico(x, .RAZON_NO_REGISTRO, "Razón de no registro")
