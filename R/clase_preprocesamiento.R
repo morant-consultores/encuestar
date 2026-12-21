@@ -179,14 +179,19 @@ Preproceso <-
 
         bd_geo <- self$bd_respuestas %>%
           {
-            if (sum(grepl("gps_", names(.))) > 0) {
+            # Sólo `gps_{N}` (uno por intento). `contains("gps_")` también
+            # tomaba capturas extra del cuestionario (`gps_extra_1/2` en el
+            # 332, tomadas lejos de la puerta) y, por ir al final de las
+            # columnas, las elegía como ubicación del registro. Se toma el
+            # intento de N más alto con GPS, por número, no por orden de columna.
+            if (any(grepl("^gps_[0-9]+$", names(.)))) {
               filter(., !is.na(INT1)) |>
-                select(Id, contains("gps_")) |>
+                select(Id, matches("^gps_[0-9]+$")) |>
                 tidyr::pivot_longer(cols = -Id, values_to = "gps") |>
-                filter(!is.na(gps), gps != "") |>
-                group_by(Id) |>
-                mutate(INT = row_number()) |>
-                ungroup() |>
+                # Sólo coordenadas: la app a veces guarda "No fue posible
+                # obtener la ubicación" en vez de "lat, lon".
+                filter(grepl("^\\s*-?[0-9.]+\\s*,\\s*-?[0-9.]+\\s*$", gps)) |>
+                mutate(INT = as.integer(sub("^gps_", "", name))) |>
                 filter(INT == max(INT), .by = Id) |>
                 select(Id, gps)
             } else if ("gps" %in% names(.)) {
