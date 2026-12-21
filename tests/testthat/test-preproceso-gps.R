@@ -32,3 +32,13 @@ test_that("el N se compara como número (gps_10 gana a gps_2)", {
   p$preparar_respuestas()
   expect_equal(p$bd_respuestas_preparadas$gps, "19.9, -99.9")
 })
+
+test_that("se salta gps_N sin coordenadas", {
+  bd <- tibble::tibble(
+    Id = 1L, INT1 = "x", finalizar = "Finalizar", cluster = "1",
+    gps_1 = "19.1, -99.1", gps_2 = "No fue posible obtener la ubicación"
+  )
+  p <- PreprocesoGps$new(bd)
+  p$preparar_respuestas()
+  expect_equal(p$bd_respuestas_preparadas$gps, "19.1, -99.1")
+})

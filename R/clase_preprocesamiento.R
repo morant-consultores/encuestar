@@ -188,7 +188,9 @@ Preproceso <-
               filter(., !is.na(INT1)) |>
                 select(Id, matches("^gps_[0-9]+$")) |>
                 tidyr::pivot_longer(cols = -Id, values_to = "gps") |>
-                filter(!is.na(gps), gps != "") |>
+                # Sólo coordenadas: la app a veces guarda "No fue posible
+                # obtener la ubicación" en vez de "lat, lon".
+                filter(grepl("^\\s*-?[0-9.]+\\s*,\\s*-?[0-9.]+\\s*$", gps)) |>
                 mutate(INT = as.integer(sub("^gps_", "", name))) |>
                 filter(INT == max(INT), .by = Id) |>
                 select(Id, gps)
